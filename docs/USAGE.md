@@ -20,12 +20,15 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.haruu11113.wearos-sensor-kit:pipeline:1.0.1")
+    implementation("com.github.haruu11113.wearos-sensor-kit:pipeline:2.0.0")
+    // 睡眠などの状態を取るときだけ
+    implementation("com.github.haruu11113.wearos-sensor-kit:sensor-wear-health:2.0.0")
 }
 ```
 
-`pipeline` モジュールが `sensing` / `storage` / `network` を `api` で再エクスポートしているため、
-`pipeline` への依存を 1 つ追加するだけで全モジュールが使えます。
+`pipeline` モジュールが `sensor-core` / `sensor-android` / `store` / `sync` / `transport-net` を `api` で再エクスポートしているため、
+`pipeline` への依存を 1 つ追加するだけで、`sensor-wear-health` 以外の全モジュールが使えます。
+利用側のアプリの Kotlin は 2.1 以上が必要です。
 
 **Step 3** — `AndroidManifest.xml` にパーミッションを追加:
 
@@ -79,6 +82,12 @@ val permissions = buildList {
 | `SkinTemperatureCollector` | 皮膚温度 | `"skin_temperature"` | 皮膚表面温度 (℃) ※Pixel Watch 2 | `BODY_SENSORS` |
 | `LightCollector` | 照度センサ | `"light"` | 照度 (lux) | - |
 | `OffBodyDetectCollector` | 装着検出 | `"off_body_detect"` | 0.0=装着中 / 1.0=非装着 | - |
+
+Health Services から取る Collector（`sensor-wear-health`）:
+
+| クラス | 取れるもの | JSON `type` 値 | 取得できる値 | 必要なパーミッション |
+|--------|--------|---------------|-------------|-------------------|
+| `UserActivityStateCollector` | 利用者の状態（Health Services の判定） | `"user_activity_state"` | 状態の番号（`UserActivityStates`: 0=不明 / 1=運動中 / 2=ふだんの活動 / 3=眠っている）。状態が変わったときだけ届く | `ACTIVITY_RECOGNITION` |
 
 JSON フォーマット例（`UdpSender` / `HttpSender` 送信時）:
 
@@ -137,6 +146,31 @@ pipeline.start()
 val syncJob = factory.buildSyncJob(UdpSender("192.168.1.100", 6666))
 syncJob.execute()
 ```
+
+> **注意**: `SyncJob` は、`DataSender.send()` が例外を投げなければ「送れた」とみなして保存先から消します。
+> `UdpSender` と `HttpSender` は失敗しても例外を投げずにログに書くだけなので、送れなかった分も消えます。
+> 取りこぼしたくないときは、失敗したら例外を投げる `DataSender` を使ってください。
+
+### 睡眠の始まりと終わりを記録する（Wear OS）
+
+`sensor-wear-health` の `UserActivityStateCollector` は、Health Services が判定した利用者の状態（眠っている、運動中など）が
+変わるたびに 1 件渡します。眠り始めは「眠っている（`UserActivityStates.ASLEEP`）」に変わったとき、起きたのはそこからほかの状態に変わったときです。
+
+```kotlin
+val factory = SensorPipelineFactory(context)
+val pipeline = factory.buildPipeline(
+    collectors = listOf(
+        UserActivityStateCollector(this, onUnsupported = { Log.w("Sleep", "この端末は睡眠の判定に対応していない") })
+    ),
+    consumers = listOf(factory.storeConsumer())
+)
+pipeline.start()
+```
+
+- `ACTIVITY_RECOGNITION` の実行時の許可が要ります（マニフェストへの宣言はライブラリに含まれています）。
+- 受け取れるのは、アプリのプロセスが動いている間だけです。前面サービスの中で使ってください。
+- 値はまとめて届くことがあり、状態が変わった時刻（`timestamp_ns`）は受け取った時刻より前のことがあります。
+- `timestamp_ns` はほかのセンサーと同じく端末の起動からの経過時間です。実際の時刻にするには `SensorTime.bootNanosToEpochMillis()` を使います（再起動をまたいだ値は変換できません）。
 
 ### HTTP で送信する
 
@@ -304,6 +338,8 @@ ln -s $(pwd)/local.properties libs/wearos-sensor-kit/local.properties
 includeBuild("libs/wearos-sensor-kit") {
     dependencySubstitution {
         substitute(module("com.github.haruu11113.wearos-sensor-kit:pipeline")).using(project(":pipeline"))
+        // sensor-wear-health を使う場合
+        substitute(module("com.github.haruu11113.wearos-sensor-kit:sensor-wear-health")).using(project(":sensor-wear-health"))
     }
 }
 ```

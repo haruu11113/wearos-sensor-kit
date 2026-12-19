@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "wearos-sensor-kit"
-include(":sensing", ":storage", ":network", ":pipeline", ":app")
+include(":sensor-core", ":sensor-android", ":sensor-wear-health", ":store", ":sync", ":transport-net", ":pipeline", ":app")

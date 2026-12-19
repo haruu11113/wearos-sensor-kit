@@ -1,6 +1,6 @@
 [versions]
-agp = "8.11.2"
-org-jetbrains-kotlin-android = "1.8.10"
+agp = "8.13.2"
+org-jetbrains-kotlin-android = "2.4.21"
 core-ktx = "1.9.0"
 play-services-wearable = "18.1.0"
 percentlayout = "1.0.0"
@@ -17,6 +17,8 @@ horologist-compose-tools = "0.1.5"
 horologist-tiles = "0.1.5"
 watchface-complications-data-source-ktx = "1.1.1"
 firebase-bom = "32.7.0"
+health-services-client = "1.1.0"
+junit = "4.13.2"
 
 [libraries]
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
@@ -41,11 +43,16 @@ horologist-tiles = { group = "com.google.android.horologist", name = "horologist
 watchface-complications-data-source-ktx = { group = "androidx.wear.watchface", name = "watchface-complications-data-source-ktx", version.ref = "watchface-complications-data-source-ktx" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebase-bom" }
 firebase-firestore-ktx = { group = "com.google.firebase", name = "firebase-firestore-ktx" }
+health-services-client = { group = "androidx.health", name = "health-services-client", version.ref = "health-services-client" }
+guava-android = { group = "com.google.guava", name = "guava", version = "32.0.1-android" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
 com-android-application = { id = "com.android.application", version.ref = "agp" }
 com-android-library = { id = "com.android.library", version.ref = "agp" }
 org-jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "org-jetbrains-kotlin-android" }
+org-jetbrains-kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "org-jetbrains-kotlin-android" }
+org-jetbrains-kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "org-jetbrains-kotlin-android" }
 
 [bundles]
 

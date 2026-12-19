@@ -1,4 +1,3 @@
-@Suppress("DSL_SCOPE_VIOLATION") // TODO: Remove once KTIJ-19369 is fixed
 plugins {
     alias(libs.plugins.com.android.library)
     alias(libs.plugins.org.jetbrains.kotlin.android)
@@ -7,26 +6,37 @@ plugins {
 
 android {
     namespace = "com.haruu11113.wearossensorkit.pipeline"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 30
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "1.8"
+
+    publishing {
+        singleVariant("release")
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
 dependencies {
+    // 2.0 の互換用: 1.x と同じく pipeline 1 つで全部が使えるように、各モジュールを取り込む
+    api(project(":sensor-core"))
+    api(project(":sensor-android"))
+    api(project(":store"))
+    api(project(":sync"))
+    api(project(":transport-net"))
     implementation(libs.core.ktx)
-    api(project(":sensing"))
-    api(project(":storage"))
-    api(project(":network"))
+    testImplementation(libs.junit)
 }
 
 afterEvaluate {
